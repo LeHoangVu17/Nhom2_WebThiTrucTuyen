@@ -35,7 +35,16 @@
 
 Yêu cầu .NET 8 SDK hoặc SDK tương thích và SQL Server/LocalDB. Cấu hình `ConnectionStrings:DefaultConnection` trong `ThiTracNghiemXML/appsettings.json` cho máy chạy.
 
-Cơ sở dữ liệu phải có các bảng `HocPhan`, `CauHoi`, `DapAn`, `DeThi`, `LuotThi`, `TaiKhoan` cùng các cột/ràng buộc mà service sử dụng. Mã nguồn hiện có không kèm script tạo cơ sở dữ liệu hoặc migration; ứng dụng không tự tạo các bảng này.
+Thư mục `Database/` chứa script SQL gốc để tạo cơ sở dữ liệu và dữ liệu mẫu. Chạy bằng SQL Server Management Studio hoặc sqlcmd theo thứ tự:
+
+1. `dbThiTracNghiemXML.sql`
+2. `dbDeThi.sql`
+3. `dbLuotThi.sql`
+4. `dbTaiKhoan.sql`
+5. `CapNhatTrangThaicuadbDeThi.sql`
+6. `DuLieuMau.sql`
+
+Các script dữ liệu mẫu chỉ phục vụ môi trường học tập/demo. Ứng dụng không tự tạo bảng khi chạy.
 
 ```powershell
 dotnet build .\ThiTracNghiemXML\ThiTracNghiemXML.csproj --configuration Release
@@ -57,3 +66,12 @@ Trong Development, ứng dụng tạo tài khoản mẫu nếu tên đăng nhậ
 Tài khoản có sẵn giữ nguyên mật khẩu. Tài khoản mẫu chỉ dùng trong môi trường demo.
 
 Kịch bản thao tác và lời thuyết trình nằm trong `docs/DEMO.md` trên nhánh tích hợp.
+
+
+## Hồ sơ nộp bài
+
+- [Báo cáo Word](submission/BaoCao_Nhom2.docx): giữ nguyên nội dung báo cáo gốc, chỉ thêm link GitHub và video ở cuối.
+- [Phân công nhiệm vụ](submission/PhanCongNhiemVu_Nhom2.docx): file Word riêng, một trang, có họ tên, MSSV, nhiệm vụ và ô ký của hai thành viên.
+- [Video demo](submission/Demo_ThiTracNghiemXML.webm): quay trực tiếp ứng dụng, khoảng 1 phút 31 giây, không có thuyết minh âm thanh. Nếu GitHub không phát trong trang, chọn tải file và mở bằng trình duyệt hoặc trình phát hỗ trợ WebM.
+
+Theo yêu cầu nộp bài: nộp một file Word báo cáo có liên kết mã nguồn và video; không in quyển báo cáo. Chỉ in file phân công nhiệm vụ riêng để mang theo khi báo cáo. Hai thành viên kiểm tra nhiệm vụ và ký xác nhận trước buổi báo cáo.
