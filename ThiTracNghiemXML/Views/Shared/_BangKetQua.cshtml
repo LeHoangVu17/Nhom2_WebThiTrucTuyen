@@ -1,0 +1,96 @@
+﻿@using System.Data
+@model DataTable
+
+@if (Model.Rows.Count == 0)
+{
+    <div class="text-center py-4">
+        <p class="fw-semibold mb-1">Chưa có lượt thi phù hợp</p>
+        <p class="page-description mb-0">
+            Dữ liệu sẽ hiển thị khi có sinh viên bắt đầu hoặc hoàn thành bài thi.
+        </p>
+    </div>
+}
+else
+{
+    var laSinhVien = User.IsInRole("SinhVien");
+
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Bảng kết quả thi">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Sinh viên</th>
+                    <th>Bài thi</th>
+                    <th>Đúng / Tổng</th>
+                    <th>Điểm</th>
+                    <th>Trạng thái</th>
+                    @if (laSinhVien)
+                    {
+                        <th>Thao tác</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (DataRow r in Model.Rows)
+                {
+                    var daNop = !r.IsNull("NgayNopUtc");
+
+                    <tr>
+                        <td>
+                            <strong>@r["HoTen"]</strong>
+                            <div class="small text-muted">@r["MaSinhVien"]</div>
+                        </td>
+
+                        <td>@r["TieuDe"]</td>
+
+                        <td>
+                            <strong>@(daNop ? r["SoCauDung"].ToString() : "—")</strong>
+                            / @r["SoCau"] câu
+                        </td>
+
+                        <td>
+                            @if (daNop)
+                            {
+                                <strong>@(((decimal)r["Diem"]).ToString("0.##"))</strong>
+                                <span class="text-muted small">/ 10</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Chưa chấm</span>
+                            }
+                        </td>
+
+                        <td>
+                            <span class="status-badge @(daNop ? "status-submitted" : "status-inprogress")">
+                                @(daNop ? "Đã nộp" : "Đang làm")
+                            </span>
+                        </td>
+
+                        @if (laSinhVien)
+                        {
+                            <td>
+                                @if (daNop)
+                                {
+                                    <a asp-controller="Thi"
+                                       asp-action="KetQua"
+                                       asp-route-ma="@r["MaLuotThi"]"
+                                       class="btn btn-sm btn-outline-primary">
+                                        Xem điểm
+                                    </a>
+                                }
+                                else
+                                {
+                                    <a asp-controller="Thi"
+                                       asp-action="LamBai"
+                                       asp-route-ma="@r["MaLuotThi"]"
+                                       class="btn btn-sm btn-primary">
+                                        Tiếp tục
+                                    </a>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

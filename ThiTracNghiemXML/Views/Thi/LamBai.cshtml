@@ -1,0 +1,383 @@
+﻿@model ThiTracNghiemXML.Models.LuotThiViewModel
+
+@{
+    Layout = User.IsInRole("SinhVien")
+        ? "_SinhVienLayout"
+        : "_Layout";
+    ViewData["Title"] = "Đang làm bài";
+
+    var conLai = Math.Max(
+        0, (long)(Model.HanNopUtc - DateTime.UtcNow).TotalMilliseconds);
+    var tongCau = Model.DeThi.CacCauHoi.Count;
+}
+
+<div class="page-header mb-3">
+    <div>
+        <div class="eyebrow">PHÒNG THI TRỰC TUYẾN</div>
+        <h1>@Model.DeThi.TieuDe</h1>
+        <p class="page-description mb-0">
+            Thí sinh: <strong>@Model.HoTen</strong> · Mã SV: <strong>@Model.MaSinhVien</strong>
+        </p>
+    </div>
+</div>
+
+<!-- Sticky compact bar on mobile so timer & submit stay easy to reach without overlapping question text -->
+<div class="exam-mobile-bar" aria-label="Thanh trạng thái bài thi">
+    <div>
+        <span class="small text-muted d-block">Còn lại</span>
+        <strong id="dongHoMobile" class="fs-5 text-danger" style="font-variant-numeric: tabular-nums;">--:--</strong>
+    </div>
+    <div class="text-center">
+        <span class="small text-muted d-block">Tiến độ</span>
+        <strong id="tienDoMobile">0/@tongCau</strong>
+    </div>
+    <div class="d-flex gap-2">
+        <button id="toggleNavMobile"
+                type="button"
+                class="btn btn-sm btn-outline-secondary"
+                aria-expanded="false"
+                aria-controls="examSidebar">
+            Câu hỏi
+        </button>
+        <button type="button"
+                class="btn btn-sm btn-primary"
+                data-trigger-submit>
+            Nộp bài
+        </button>
+    </div>
+</div>
+
+<form id="baiThi" asp-action="NopBai" method="post"
+      data-con-lai="@conLai"
+      data-luu-url="@Url.Action("LuuNhap", "Thi")"
+      data-ket-qua-url="@Url.Action("KetQua", "Thi", new { ma = Model.Ma })">
+
+    <input type="hidden" name="ma" value="@Model.Ma" />
+
+    <div class="exam-layout">
+        <div class="exam-questions-col">
+            @for (var i = 0; i < tongCau; i++)
+            {
+                var cauHoi = Model.DeThi.CacCauHoi[i];
+                var daChon = Model.DapAn.GetValueOrDefault(cauHoi.Id);
+
+                <article id="cau-@i"
+                         class="exam-question-card"
+                         data-question-index="@i">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                        <span class="question-code">CÂU @(i + 1) / @tongCau</span>
+                    </div>
+
+                    <h2 class="question-content">@cauHoi.NoiDung</h2>
+
+                    <div class="exam-option-list" role="radiogroup" aria-label="Lựa chọn cho câu @(i + 1)">
+                        @for (var j = 0; j < cauHoi.CacDapAn.Count; j++)
+                        {
+                            var dapAn = cauHoi.CacDapAn[j];
+                            var nhan = (char)('A' + j);
+                            var optionId = $"opt-{i}-{j}";
+
+                            <label class="exam-option" for="@optionId">
+                                <input id="@optionId"
+                                       type="radio"
+                                       name="dapAn[@cauHoi.Id]"
+                                       value="@dapAn.Id"
+                                       data-q-index="@i"
+                                       checked="@(daChon == dapAn.Id)" />
+                                <span class="exam-option-text">
+                                    <strong>@nhan.</strong> @dapAn.NoiDung
+                                </span>
+                            </label>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+
+        <aside id="examSidebar" class="exam-sidebar" aria-label="Bảng điều khiển bài thi">
+            <div id="timerBox" class="exam-timer-box">
+                <div class="small fw-semibold text-muted mb-1">Thời gian còn lại</div>
+                <div id="dongHo" class="exam-timer-value" role="timer" aria-live="off">--:--</div>
+                <div id="timerNote" class="small text-muted mt-1">Hạn nộp được tính theo máy chủ</div>
+            </div>
+
+            <div class="mb-2">
+                <div class="d-flex justify-content-between align-items-center">
+                    <strong id="tienDo">Đã chọn 0/@tongCau câu</strong>
+                </div>
+                <div class="exam-progress-track" aria-hidden="true">
+                    <div id="tienDoThanh" class="exam-progress-fill"></div>
+                </div>
+                <div id="trangThaiLuu" class="small text-muted" role="status" aria-live="polite">
+                    Lựa chọn được tự động lưu khi thay đổi.
+                </div>
+            </div>
+
+            <hr class="my-3" />
+
+            <div>
+                <div class="small fw-bold text-uppercase text-muted mb-1">Điều hướng câu hỏi</div>
+                <div class="q-nav-grid" role="navigation" aria-label="Danh sách câu hỏi">
+                    @for (var i = 0; i < tongCau; i++)
+                    {
+                        var cauHoi = Model.DeThi.CacCauHoi[i];
+                        var daChon = Model.DapAn.ContainsKey(cauHoi.Id);
+                        <button type="button"
+                                class="q-nav-btn @(i == 0 ? "is-current" : "") @(daChon ? "is-answered" : "")"
+                                data-jump-index="@i"
+                                aria-current="@(i == 0 ? "true" : null)"
+                                aria-label="Đi tới câu @(i + 1)">
+                            @(i + 1)
+                        </button>
+                    }
+                </div>
+
+                <div class="q-nav-legend" aria-hidden="true">
+                    <span><i class="legend-swatch is-current"></i> Câu hiện tại</span>
+                    <span><i class="legend-swatch is-answered"></i> Đã chọn</span>
+                    <span><i class="legend-swatch"></i> Chưa chọn</span>
+                </div>
+            </div>
+
+            <button id="nutNop" type="submit" class="btn btn-primary w-100">
+                Nộp bài
+            </button>
+        </aside>
+    </div>
+</form>
+
+<dialog id="xacNhanNopDialog" class="exam-dialog" aria-labelledby="dialogNopTitle">
+    <h2 id="dialogNopTitle" class="h5 mb-2">Xác nhận nộp bài</h2>
+    <p id="dialogNopMsg" class="page-description mb-4">
+        Bạn có chắc chắn muốn nộp bài ngay bây giờ không?
+    </p>
+    <div class="d-flex justify-content-end flex-wrap gap-2">
+        <button id="huyNopBtn" type="button" class="btn btn-outline-secondary">
+            Tiếp tục làm bài
+        </button>
+        <button id="xacNhanNopBtn" type="button" class="btn btn-primary">
+            Xác nhận nộp bài
+        </button>
+    </div>
+</dialog>
+
+@section Scripts {
+    <script>
+        (() => {
+            const form = document.getElementById("baiThi");
+            const clock = document.getElementById("dongHo");
+            const clockMobile = document.getElementById("dongHoMobile");
+            const timerBox = document.getElementById("timerBox");
+            const timerNote = document.getElementById("timerNote");
+            const status = document.getElementById("trangThaiLuu");
+            const progress = document.getElementById("tienDo");
+            const progressMobile = document.getElementById("tienDoMobile");
+            const progressBar = document.getElementById("tienDoThanh");
+            const submitBtn = document.getElementById("nutNop");
+            const mobileSubmitBtns = document.querySelectorAll("[data-trigger-submit]");
+            const navBtns = document.querySelectorAll("[data-jump-index]");
+            const questionCards = document.querySelectorAll("[data-question-index]");
+            const sidebar = document.getElementById("examSidebar");
+            const toggleNavMobile = document.getElementById("toggleNavMobile");
+            const dialog = document.getElementById("xacNhanNopDialog");
+            const dialogMsg = document.getElementById("dialogNopMsg");
+            const cancelDialogBtn = document.getElementById("huyNopBtn");
+            const confirmDialogBtn = document.getElementById("xacNhanNopBtn");
+
+            const end = performance.now() + Number(form.dataset.conLai);
+            const total = @tongCau;
+
+            let queue = Promise.resolve();
+            let submitting = false;
+            let currentIndex = 0;
+
+            function remaining() {
+                return Math.max(0, Math.ceil((end - performance.now()) / 1000));
+            }
+
+            function getAnsweredCount() {
+                return form.querySelectorAll('input[type="radio"]:checked').length;
+            }
+
+            function setCurrentIndex(idx) {
+                currentIndex = idx;
+                navBtns.forEach((btn, i) => {
+                    const isCur = i === idx;
+                    btn.classList.toggle("is-current", isCur);
+                    if (isCur) btn.setAttribute("aria-current", "true");
+                    else btn.removeAttribute("aria-current");
+                });
+            }
+
+            function updateProgress() {
+                const count = getAnsweredCount();
+                progress.textContent = `Đã chọn ${count}/${total} câu`;
+                if (progressMobile) progressMobile.textContent = `${count}/${total}`;
+                if (progressBar && total > 0) {
+                    progressBar.style.width = `${Math.round((count / total) * 100)}%`;
+                }
+
+                navBtns.forEach((btn, i) => {
+                    const checked = form.querySelector(`input[data-q-index="${i}"]:checked`) !== null;
+                    btn.classList.toggle("is-answered", checked);
+                });
+            }
+
+            function lockAndSubmit() {
+                if (submitting) return;
+                submitting = true;
+                submitBtn.disabled = true;
+                submitBtn.textContent = "Đang nộp bài...";
+                mobileSubmitBtns.forEach((b) => {
+                    b.disabled = true;
+                    b.textContent = "Đang nộp...";
+                });
+                if (confirmDialogBtn) {
+                    confirmDialogBtn.disabled = true;
+                    confirmDialogBtn.textContent = "Đang nộp...";
+                }
+
+                queue.finally(() => {
+                    HTMLFormElement.prototype.submit.call(form);
+                });
+            }
+
+            form.addEventListener("change", (event) => {
+                const target = event.target;
+                if (target && target.dataset && target.dataset.qIndex !== undefined) {
+                    setCurrentIndex(Number(target.dataset.qIndex));
+                }
+                updateProgress();
+                status.textContent = "Đang lưu lựa chọn...";
+                status.className = "small fw-semibold text-primary";
+
+                queue = queue.then(async () => {
+                    const response = await fetch(form.dataset.luuUrl, {
+                        method: "POST",
+                        body: new FormData(form),
+                        credentials: "same-origin"
+                    });
+
+                    if (!response.ok) {
+                        throw new Error("Không lưu được");
+                    }
+
+                    const result = await response.json();
+
+                    if (result.trangThai === "DaLuu") {
+                        status.textContent = "Đã lưu lựa chọn.";
+                        status.className = "small fw-semibold text-success";
+                    } else if (result.trangThai === "HetGio") {
+                        lockAndSubmit();
+                    } else if (result.trangThai === "DaNop") {
+                        window.location.href = form.dataset.ketQuaUrl;
+                    } else {
+                        throw new Error("Không tìm thấy lượt thi");
+                    }
+                }).catch(() => {
+                    status.textContent = "Chưa lưu được. Kiểm tra kết nối và thử chọn lại.";
+                    status.className = "small fw-semibold text-danger";
+                });
+            });
+
+            form.addEventListener("submit", (event) => {
+                event.preventDefault();
+                if (submitting) return;
+
+                if (remaining() === 0) {
+                    lockAndSubmit();
+                    return;
+                }
+
+                const answered = getAnsweredCount();
+                const unanswered = Math.max(0, total - answered);
+                const message = unanswered > 0
+                    ? `Bạn đã chọn ${answered}/${total} câu (còn ${unanswered} câu chưa chọn). Bạn có chắc chắn muốn nộp bài ngay?`
+                    : `Bạn đã hoàn thành ${answered}/${total} câu. Xác nhận nộp bài ngay?`;
+
+                if (dialog && typeof dialog.showModal === "function") {
+                    dialogMsg.textContent = message;
+                    dialog.showModal();
+                } else if (confirm(message)) {
+                    lockAndSubmit();
+                }
+            });
+
+            mobileSubmitBtns.forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    form.requestSubmit();
+                });
+            });
+
+            if (cancelDialogBtn && dialog) {
+                cancelDialogBtn.addEventListener("click", () => dialog.close());
+            }
+            if (confirmDialogBtn && dialog) {
+                confirmDialogBtn.addEventListener("click", () => {
+                    dialog.close();
+                    lockAndSubmit();
+                });
+            }
+
+            // Navigator jump & active-question tracking
+            navBtns.forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const idx = Number(btn.dataset.jumpIndex);
+                    const card = document.getElementById(`cau-${idx}`);
+                    setCurrentIndex(idx);
+                    if (card) {
+                        card.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }
+                    if (sidebar && sidebar.classList.contains("is-mobile-open")) {
+                        sidebar.classList.remove("is-mobile-open");
+                        if (toggleNavMobile) toggleNavMobile.setAttribute("aria-expanded", "false");
+                    }
+                });
+            });
+
+            if (toggleNavMobile && sidebar) {
+                toggleNavMobile.addEventListener("click", () => {
+                    const open = sidebar.classList.toggle("is-mobile-open");
+                    toggleNavMobile.setAttribute("aria-expanded", String(open));
+                });
+            }
+
+            if ("IntersectionObserver" in window && questionCards.length > 0) {
+                const observer = new IntersectionObserver((entries) => {
+                    for (const entry of entries) {
+                        if (entry.isIntersecting) {
+                            setCurrentIndex(Number(entry.target.dataset.questionIndex));
+                            break;
+                        }
+                    }
+                }, { rootMargin: "-25% 0px -60% 0px" });
+                questionCards.forEach((c) => observer.observe(c));
+            }
+
+            function tick() {
+                const seconds = remaining();
+                const formatted =
+                    String(Math.floor(seconds / 60)).padStart(2, "0") +
+                    ":" +
+                    String(seconds % 60).padStart(2, "0");
+
+                clock.textContent = formatted;
+                if (clockMobile) clockMobile.textContent = formatted;
+
+                const urgent = seconds <= 300;
+                if (timerBox) timerBox.classList.toggle("is-urgent", urgent);
+                if (timerNote && urgent && seconds > 0) {
+                    timerNote.textContent = "Sắp hết giờ làm bài";
+                }
+
+                if (seconds === 0 && !submitting) {
+                    lockAndSubmit();
+                }
+            }
+
+            updateProgress();
+            tick();
+            setInterval(tick, 1000);
+        })();
+    </script>
+}

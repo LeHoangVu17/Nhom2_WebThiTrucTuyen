@@ -1,0 +1,143 @@
+﻿@using System.Data
+@model DataTable
+
+@{
+    ViewData["Title"] = "Quản lý kỳ thi";
+
+    string Gio(object value) =>
+        value == DBNull.Value
+            ? ""
+            : ((DateTime)value).AddHours(7).ToString("yyyy-MM-ddTHH:mm");
+
+    var nowUtc = DateTime.UtcNow;
+}
+
+<div class="page-header">
+    <div>
+        <div class="eyebrow">TỔ CHỨC THI</div>
+        <h1>Quản lý kỳ thi</h1>
+        <p class="page-description mb-0">
+            Công bố đề, thiết lập khung giờ mở/đóng theo giờ Việt Nam (UTC+7) và số lượt làm bài tối đa. Để trống thời gian nếu không giới hạn.
+        </p>
+    </div>
+
+    <div class="page-header-actions">
+        <a asp-controller="DeThi" asp-action="Index" class="btn btn-primary">
+            + Tạo đề thi mới
+        </a>
+    </div>
+</div>
+
+@if (TempData["ThongBao"] is string tb)
+{
+    <div class="alert-box alert-box-success" role="status">
+        <strong>Thành công:</strong> @tb
+    </div>
+}
+@if (TempData["Loi"] is string loi)
+{
+    <div class="alert-box alert-box-danger" role="alert">
+        <strong>Không lưu được cấu hình:</strong> @loi
+    </div>
+}
+
+<div class="alert-box alert-box-info">
+    <strong>Lưu ý:</strong> Thiết lập mới áp dụng cho các lượt thi bắt đầu sau khi lưu. Các lượt đang làm giữ nguyên thời hạn đã cấp.
+</div>
+
+@if (Model.Rows.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <h2 class="h5">Chưa có đề thi nào để tổ chức</h2>
+            <p class="page-description mb-3">Hãy tạo đề thi trước khi cấu hình lịch mở thi.</p>
+            <a asp-controller="DeThi" asp-action="Index" class="btn btn-primary">Tạo đề thi</a>
+        </div>
+    </div>
+}
+
+@foreach (DataRow r in Model.Rows)
+{
+    var ma = (string)r["MaDeThi"];
+    var congBo = (bool)r["CongBo"];
+    DateTime? moUtc = r.IsNull("MoThiUtc") ? null : (DateTime)r["MoThiUtc"];
+    DateTime? dongUtc = r.IsNull("DongThiUtc") ? null : (DateTime)r["DongThiUtc"];
+
+    var trangThaiLich = "Không giới hạn";
+    var trangThaiClass = "status-open";
+    if (moUtc.HasValue && moUtc.Value > nowUtc)
+    {
+        trangThaiLich = "Chưa mở";
+        trangThaiClass = "status-upcoming";
+    }
+    else if (dongUtc.HasValue && dongUtc.Value <= nowUtc)
+    {
+        trangThaiLich = "Đã đóng";
+        trangThaiClass = "status-closed";
+    }
+    else if (moUtc.HasValue || dongUtc.HasValue)
+    {
+        trangThaiLich = "Đang trong giờ mở";
+        trangThaiClass = "status-open";
+    }
+
+    <form asp-action="LuuKyThi" method="post" class="card mb-3" data-submit-lock>
+        <div class="card-body">
+            <input type="hidden" name="Ma" value="@ma" />
+
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                <div>
+                    <h2 class="mb-1">@r["TieuDe"]</h2>
+                    <span class="page-description">
+                        Học phần: <strong>@r["MaHocPhan"]</strong> · @r["SoCau"] câu · @r["ThoiGianPhut"] phút
+                    </span>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="status-badge @(congBo ? "status-open" : "status-draft")">
+                        @(congBo ? "Đã công bố" : "Chưa công bố")
+                    </span>
+                    @if (congBo)
+                    {
+                        <span class="status-badge @trangThaiClass">Lịch: @trangThaiLich</span>
+                    }
+                </div>
+            </div>
+
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label for="moThi-@ma">Thời gian mở (giờ VN)</label>
+                    <input id="moThi-@ma" type="datetime-local" name="MoThi"
+                           value="@Gio(r["MoThiUtc"])"
+                           class="form-control" />
+                </div>
+
+                <div class="col-md-3">
+                    <label for="dongThi-@ma">Thời gian đóng (giờ VN)</label>
+                    <input id="dongThi-@ma" type="datetime-local" name="DongThi"
+                           value="@Gio(r["DongThiUtc"])"
+                           class="form-control" />
+                </div>
+
+                <div class="col-md-2">
+                    <label for="soLuot-@ma">Số lượt tối đa</label>
+                    <input id="soLuot-@ma" type="number" name="SoLuotToiDa"
+                           min="1" max="10"
+                           value="@r["SoLuotToiDa"]"
+                           class="form-control" required />
+                </div>
+
+                <div class="col-md-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <label class="form-check-inline-control" for="congBo-@ma">
+                        <input id="congBo-@ma" type="checkbox" name="CongBo" value="true" checked="@congBo" />
+                        <span>Công bố cho sinh viên</span>
+                    </label>
+
+                    <button type="submit" class="btn btn-primary text-nowrap" data-loading-text="Đang lưu...">
+                        Lưu thiết lập
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+}

@@ -1,0 +1,113 @@
+﻿@{
+    ViewData["Title"] = "Tổng quan";
+    var laQuanTri = User.IsInRole("QuanTri");
+    var laQuanLy = laQuanTri || User.IsInRole("GiangVien");
+
+    var coSoLieu = ViewData["SoCauHoi"] is int;
+}
+
+<div class="page-header">
+    <div>
+        <div class="eyebrow">TỔNG QUAN HỆ THỐNG</div>
+        <h1>Cổng quản lý thi trắc nghiệm ExamXML</h1>
+        <p class="page-description mb-0">
+            Quản lý ngân hàng câu hỏi XML, tạo đề ngẫu nhiên, cấu hình kỳ thi và theo dõi bảng điểm.
+        </p>
+    </div>
+
+    @if (laQuanLy)
+    {
+        <div class="page-header-actions">
+            <a asp-controller="CauHoi" asp-action="Them" class="btn btn-primary">
+                + Thêm câu hỏi
+            </a>
+        </div>
+    }
+</div>
+
+@if (coSoLieu)
+{
+    <section aria-label="Số liệu hệ thống" class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">Ngân hàng câu hỏi</div>
+            <div class="kpi-value">@ViewData["SoCauHoi"]</div>
+            <div class="kpi-sub">Câu hỏi hiện có trong cơ sở dữ liệu</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-label">Đề thi đã tạo</div>
+            <div class="kpi-value">@ViewData["TongDeThi"]</div>
+            <div class="kpi-sub">Đang công bố: @ViewData["DeCongBo"] đề</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-label">Lượt làm bài</div>
+            <div class="kpi-value">@ViewData["TongLuotThi"]</div>
+            <div class="kpi-sub">Đã nộp: @ViewData["LuotDaNop"] lượt</div>
+        </div>
+
+        @if (laQuanTri && ViewData["TongTaiKhoan"] is int tongTk)
+        {
+            <div class="kpi-card">
+                <div class="kpi-label">Tài khoản hệ thống</div>
+                <div class="kpi-value">@tongTk</div>
+                <div class="kpi-sub">Đang hoạt động: @ViewData["TaiKhoanHoatDong"]</div>
+            </div>
+        }
+        else
+        {
+            <div class="kpi-card">
+                <div class="kpi-label">Trạng thái chấm điểm</div>
+                <div class="kpi-value">Tự động</div>
+                <div class="kpi-sub">Chấm theo mã đáp án gốc</div>
+            </div>
+        }
+    </section>
+}
+
+<section aria-label="Lối tắt nghiệp vụ">
+    <h2 class="h5 mb-3">Thao tác nhanh</h2>
+    <div class="shortcut-grid">
+        @if (laQuanLy)
+        {
+            <a asp-controller="CauHoi" asp-action="Index" class="shortcut-card">
+                <h2>Ngân hàng câu hỏi</h2>
+                <p>Tìm kiếm, thêm mới, chỉnh sửa và nhập/xuất câu hỏi theo chuẩn XML/XSLT.</p>
+                <span class="shortcut-action">Mở ngân hàng câu hỏi →</span>
+            </a>
+
+            <a asp-controller="DeThi" asp-action="Index" class="shortcut-card">
+                <h2>Tạo &amp; trộn đề thi</h2>
+                <p>Chọn học phần, thời lượng và số câu theo từng mức độ Dễ, Trung bình, Khó.</p>
+                <span class="shortcut-action">Tạo đề thi mới →</span>
+            </a>
+
+            <a asp-controller="QuanLy" asp-action="KyThi" class="shortcut-card">
+                <h2>Cấu hình kỳ thi</h2>
+                <p>Công bố đề thi, đặt lịch mở/đóng theo giờ Việt Nam và giới hạn số lượt thi.</p>
+                <span class="shortcut-action">Quản lý kỳ thi →</span>
+            </a>
+
+            <a asp-controller="QuanLy" asp-action="KetQua" class="shortcut-card">
+                <h2>Bảng điểm &amp; thống kê</h2>
+                <p>Tra cứu kết quả theo sinh viên hoặc đề thi và xuất dữ liệu ra tệp CSV.</p>
+                <span class="shortcut-action">Xem bảng điểm →</span>
+            </a>
+        }
+
+        @if (laQuanTri)
+        {
+            <a asp-controller="QuanLy" asp-action="TaiKhoan" class="shortcut-card">
+                <h2>Quản lý tài khoản</h2>
+                <p>Tạo tài khoản giảng viên, sinh viên, phân quyền và khóa hoặc mở tài khoản.</p>
+                <span class="shortcut-action">Quản lý tài khoản →</span>
+            </a>
+        }
+
+        <a asp-controller="HoSo" asp-action="DoiMatKhau" class="shortcut-card">
+            <h2>Đổi mật khẩu cá nhân</h2>
+            <p>Cập nhật mật khẩu đăng nhập định kỳ để bảo vệ tài khoản quản lý.</p>
+            <span class="shortcut-action">Đổi mật khẩu →</span>
+        </a>
+    </div>
+</section>

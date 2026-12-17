@@ -1,0 +1,47 @@
+﻿@model ThiTracNghiemXML.Models.LuotThiViewModel
+
+@{
+    var laSinhVien = User.IsInRole("SinhVien");
+    Layout = laSinhVien ? "_SinhVienLayout" : "_Layout";
+    ViewData["Title"] = "Kết quả bài thi";
+    var tongCau = Model.DeThi.CacCauHoi.Count;
+}
+
+<div class="result-card">
+    <div class="eyebrow">ĐÃ NỘP BÀI THÀNH CÔNG</div>
+    <h1 class="mb-2">@Model.DeThi.TieuDe</h1>
+    <p class="page-description mb-0">
+        Thí sinh: <strong>@Model.HoTen</strong> · Mã SV: <strong>@Model.MaSinhVien</strong>
+    </p>
+
+    <div class="result-score-box" aria-label="Điểm số bài thi">
+        <span class="result-score-number">@Model.Diem?.ToString("0.##")</span>
+        <span class="fs-4 fw-bold text-muted">/ 10 điểm</span>
+    </div>
+
+    <p class="fs-5 fw-semibold mb-2">
+        Số câu đúng: <strong>@Model.SoCauDung</strong> / @tongCau câu
+    </p>
+
+    <p class="page-description mb-4">
+        Kết quả đã được lưu chính thức vào hệ thống.
+    </p>
+
+    <div class="d-flex justify-content-center flex-wrap gap-2">
+        @if (laSinhVien)
+        {
+            <a asp-controller="SinhVien" asp-action="Index" class="btn btn-primary">
+                Về danh sách bài thi
+            </a>
+            <a asp-controller="SinhVien" asp-action="LichSu" class="btn btn-outline-primary">
+                Xem lịch sử làm bài
+            </a>
+        }
+        else
+        {
+            <a asp-controller="DeThi" asp-action="Index" class="btn btn-primary">
+                Quay lại danh sách đề
+            </a>
+        }
+    </div>
+</div>

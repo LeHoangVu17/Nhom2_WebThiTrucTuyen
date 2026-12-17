@@ -1,0 +1,29 @@
+﻿@using System.Data
+@model DataTable
+
+@{
+    Layout = "_SinhVienLayout";
+    ViewData["Title"] = "Lịch sử làm bài";
+}
+
+<div class="page-header">
+    <div>
+        <div class="eyebrow">KẾT QUẢ HỌC TẬP</div>
+        <h1>Lịch sử làm bài</h1>
+        <p class="page-description mb-0">
+            Theo dõi các lượt đang làm để tiếp tục hoặc xem điểm chi tiết các lượt đã nộp.
+        </p>
+    </div>
+
+    <div class="page-header-actions">
+        <a asp-action="Index" class="btn btn-primary">
+            Danh sách bài thi
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <partial name="_BangKetQua" model="Model" />
+    </div>
+</div>
