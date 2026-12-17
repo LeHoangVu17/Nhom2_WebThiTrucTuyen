@@ -1,0 +1,58 @@
+﻿@model ThiTracNghiemXML.Models.DeThi
+
+@{
+    ViewData["Title"] = Model.TieuDe;
+}
+
+<div class="page-header">
+    <div>
+        <div class="eyebrow">CHI TIẾT ĐỀ THI</div>
+        <h1>@Model.TieuDe</h1>
+        <p class="page-description mb-0">
+            Học phần: <strong>@Model.HocPhan</strong> ·
+            <strong>@Model.CacCauHoi.Count</strong> câu hỏi ·
+            <strong>@Model.ThoiGianPhut</strong> phút ·
+            Tạo lúc @Model.NgayTao.ToString("dd/MM/yyyy HH:mm")
+        </p>
+    </div>
+
+    <div class="page-header-actions">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            ← Danh sách đề thi
+        </a>
+        <a asp-controller="QuanLy" asp-action="KyThi" class="btn btn-outline-primary">
+            Cấu hình kỳ thi
+        </a>
+        <a asp-controller="Thi" asp-action="BatDau" asp-route-maDe="@Model.Ma"
+           class="btn btn-primary">
+            Làm thử đề →
+        </a>
+    </div>
+</div>
+
+@for (var i = 0; i < Model.CacCauHoi.Count; i++)
+{
+    var cauHoi = Model.CacCauHoi[i];
+
+    <article class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="question-code">CÂU @(i + 1)</span>
+                <span class="question-tag">@cauHoi.Id</span>
+            </div>
+            <h2 class="question-content">@cauHoi.NoiDung</h2>
+
+            <div class="answer-grid mt-3">
+                @for (var j = 0; j < cauHoi.CacDapAn.Count; j++)
+                {
+                    var nhan = (char)('A' + j);
+                    var dapAn = cauHoi.CacDapAn[j];
+
+                    <div class="answer-item">
+                        <strong>@nhan.</strong> @dapAn.NoiDung
+                    </div>
+                }
+            </div>
+        </div>
+    </article>
+}

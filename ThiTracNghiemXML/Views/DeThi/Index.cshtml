@@ -1,0 +1,222 @@
+﻿@model ThiTracNghiemXML.Models.TaoDeThiInput
+
+@{
+    var duocQuanLy = User.IsInRole("QuanTri") || User.IsInRole("GiangVien");
+    ViewData["Title"] = "Tạo đề thi";
+
+    var hocPhan = (Dictionary<string, string>)ViewData["HocPhan"]!;
+    var danhSach = (IReadOnlyList<ThiTracNghiemXML.Models.DeThiTomTat>)ViewData["DanhSachDe"]!;
+}
+
+<div class="page-header">
+    <div>
+        <div class="eyebrow">THIẾT LẬP BÀI KIỂM TRA</div>
+        <h1>Tạo đề thi tự động</h1>
+        <p class="page-description mb-0">
+            Chọn học phần, thời lượng và số câu theo từng mức độ. Hệ thống sẽ lấy ngẫu nhiên từ ngân hàng câu hỏi và trộn thứ tự.
+        </p>
+    </div>
+
+    <div class="page-header-actions">
+        <a asp-controller="CauHoi" asp-action="Index" class="btn btn-outline-secondary">
+            Xem ngân hàng câu hỏi
+        </a>
+    </div>
+</div>
+
+@if (duocQuanLy)
+{
+    <form id="formTaoDe" asp-action="Tao" method="post" class="card mb-4" data-submit-lock>
+        <div class="card-body">
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert-box alert-box-danger" role="alert">
+                    <strong>Không thể tạo đề thi — kiểm tra lại thông tin hoặc số câu hiện có:</strong>
+                    <div asp-validation-summary="All" class="mt-1"></div>
+                </div>
+            }
+
+            <fieldset class="form-section">
+                <legend>1. Thông tin đề thi</legend>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="TieuDe">Tên đề thi</label>
+                        <input asp-for="TieuDe" class="form-control"
+                               placeholder="Ví dụ: Kiểm tra giữa kỳ Công nghệ XML"
+                               required />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="HocPhan">Học phần</label>
+                        <select asp-for="HocPhan" class="form-select" required>
+                            <option value="">Chọn học phần</option>
+                            @foreach (var hp in hocPhan)
+                            {
+                                <option value="@hp.Key">@hp.Value</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label asp-for="ThoiGianPhut">Thời lượng (phút)</label>
+                        <input asp-for="ThoiGianPhut" type="number"
+                               min="1" max="180" class="form-control" required />
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="form-section mb-3">
+                <legend>2. Cơ cấu câu hỏi theo mức độ</legend>
+
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-3">
+                        <label asp-for="SoCauDe">Số câu dễ</label>
+                        <input asp-for="SoCauDe" type="number"
+                               min="0" max="100" class="form-control" data-so-cau />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label asp-for="SoCauTrungBinh">Số câu trung bình</label>
+                        <input asp-for="SoCauTrungBinh" type="number"
+                               min="0" max="100" class="form-control" data-so-cau />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label asp-for="SoCauKho">Số câu khó</label>
+                        <input asp-for="SoCauKho" type="number"
+                               min="0" max="100" class="form-control" data-so-cau />
+                    </div>
+
+                    <div class="col-md-3">
+                        <div class="kpi-card py-2 px-3">
+                            <div class="kpi-label mb-1">Tổng số câu</div>
+                            <div id="tongSoCau" class="kpi-value fs-4" role="status" aria-live="polite">
+                                @Model.TongCau câu
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="canhBaoTongCau" class="form-hint mt-2">
+                    Tổng số câu hợp lệ từ 1 đến 100 câu.
+                </div>
+            </fieldset>
+
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                <button type="submit" class="btn btn-primary" data-loading-text="Đang tạo đề...">
+                    Tạo và trộn đề
+                </button>
+                <span class="page-description small">
+                    Nếu ngân hàng thiếu câu ở mức độ đã chọn, hệ thống sẽ báo chi tiết để bạn điều chỉnh ngay.
+                </span>
+            </div>
+        </div>
+    </form>
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h2 class="mb-0">Đề thi đã tạo (@danhSach.Count)</h2>
+    <a asp-controller="QuanLy" asp-action="KyThi" class="btn btn-outline-primary btn-sm">
+        Cấu hình công bố &amp; lịch thi →
+    </a>
+</div>
+
+@if (danhSach.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <h3 class="h5">Chưa có đề thi nào</h3>
+            <p class="page-description mb-0">
+                Hãy điền thông tin ở biểu mẫu phía trên để tạo đề thi đầu tiên.
+            </p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Danh sách đề thi đã tạo">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Tên đề thi</th>
+                    <th>Học phần</th>
+                    <th>Số câu</th>
+                    <th>Thời lượng</th>
+                    <th>Ngày tạo</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var de in danhSach)
+                {
+                    var tenHp = hocPhan.GetValueOrDefault(de.HocPhan, de.HocPhan);
+                    <tr>
+                        <td><strong>@de.TieuDe</strong></td>
+                        <td>@tenHp</td>
+                        <td>@de.SoCau câu</td>
+                        <td>@de.ThoiGianPhut phút</td>
+                        <td>@de.NgayTao.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-2">
+                                @if (duocQuanLy)
+                                {
+                                    <a asp-action="ChiTiet" asp-route-ma="@de.Ma"
+                                       class="btn btn-sm btn-outline-primary">
+                                        Xem đề
+                                    </a>
+                                    <a asp-controller="QuanLy" asp-action="KyThi"
+                                       class="btn btn-sm btn-outline-secondary">
+                                        Lịch thi
+                                    </a>
+                                }
+                                else
+                                {
+                                    <a asp-controller="Thi" asp-action="BatDau"
+                                       asp-route-maDe="@de.Ma"
+                                       class="btn btn-sm btn-primary">
+                                        Vào thi
+                                    </a>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        (() => {
+            const inputs = document.querySelectorAll("[data-so-cau]");
+            const totalEl = document.getElementById("tongSoCau");
+            const warnEl = document.getElementById("canhBaoTongCau");
+            if (!inputs.length || !totalEl || !warnEl) return;
+
+            function refreshTotal() {
+                let sum = 0;
+                inputs.forEach((el) => {
+                    const v = parseInt(el.value, 10);
+                    if (!Number.isNaN(v) && v > 0) sum += v;
+                });
+                totalEl.textContent = `${sum} câu`;
+
+                if (sum < 1 || sum > 100) {
+                    warnEl.textContent = `Tổng số câu hiện là ${sum}. Cần từ 1 đến 100 câu.`;
+                    warnEl.className = "form-hint mt-2 text-danger fw-semibold";
+                } else {
+                    warnEl.textContent = "Tổng số câu hợp lệ (1–100 câu).";
+                    warnEl.className = "form-hint mt-2";
+                }
+            }
+
+            inputs.forEach((el) => {
+                el.addEventListener("input", refreshTotal);
+                el.addEventListener("change", refreshTotal);
+            });
+            refreshTotal();
+        })();
+    </script>
+}

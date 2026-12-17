@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<NganHangCauHoi>
+	<CauHoi id="CH001" hocPhan="LapTrinhCSharp" mucDo="De">
+		<NoiDung>XML là viết tắt của cụm từ nào?</NoiDung>
+		<DapAn id="A">eXtensible Markup Language</DapAn>
+		<DapAn id="B">Extra Modern Language</DapAn>
+		<DapAn id="C">Example Markup List</DapAn>
+		<DapAn id="D">Extended Machine Logic</DapAn>
+		<DapAnDung>A</DapAnDung>
+	</CauHoi>
+	<CauHoi id="CH002" hocPhan="LapTrinhCSharp" mucDo="TrungBinh">
+		<NoiDung>Một tài liệu XML hợp khuôn dạng có bao nhiêu phần tử gốc?</NoiDung>
+		<DapAn id="A">Không giới hạn</DapAn>
+		<DapAn id="B">Một</DapAn>
+		<DapAn id="C">Hai</DapAn>
+		<DapAn id="D">Không cần phần tử gốc</DapAn>
+		<DapAnDung>B</DapAnDung>
+	</CauHoi>
+</NganHangCauHoi>

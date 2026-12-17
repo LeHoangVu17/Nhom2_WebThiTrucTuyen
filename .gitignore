@@ -1,0 +1,16 @@
+# Visual Studio and build output
+.vs/
+**/bin/
+**/obj/
+*.user
+*.suo
+
+# Local reports and temporary files
+tmp/
+*.docx
+*.pdf
+
+# Local configuration
+appsettings.Local.json
+.env
+.env.*
