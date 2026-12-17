@@ -1,0 +1,170 @@
+﻿@model IReadOnlyList<ThiTracNghiemXML.Models.CauHoi>
+
+@{
+    ViewData["Title"] = "Ngân hàng câu hỏi";
+    var hocPhan = ViewData["DanhSachHocPhan"] as string[] ?? Array.Empty<string>();
+    var qVal = Context.Request.Query["q"].ToString();
+    var hpChon = Context.Request.Query["hocPhan"].ToString();
+    var mdChon = Context.Request.Query["mucDo"].ToString();
+    var dangLoc = !string.IsNullOrWhiteSpace(qVal) || !string.IsNullOrWhiteSpace(hpChon) || !string.IsNullOrWhiteSpace(mdChon);
+}
+
+<div class="page-header">
+    <div>
+        <div class="eyebrow">QUẢN LÝ NỘI DUNG</div>
+        <h1>Ngân hàng câu hỏi</h1>
+        <p class="page-description mb-0">
+            Tra cứu, cập nhật câu hỏi theo học phần, mức độ và trao đổi dữ liệu qua XML/XSLT.
+        </p>
+    </div>
+
+    <div class="page-header-actions">
+        <a asp-action="Them" class="btn btn-primary text-nowrap">
+            + Thêm câu hỏi
+        </a>
+    </div>
+</div>
+
+@if (TempData["ThongBao"] is string thongBao)
+{
+    <div class="alert-box alert-box-success" role="status">
+        <strong>Thành công:</strong> @thongBao
+    </div>
+}
+@if (TempData["Loi"] is string loi)
+{
+    <div class="alert-box alert-box-danger" role="alert">
+        <strong>Có lỗi xảy ra:</strong> @loi
+    </div>
+}
+
+<div class="xml-toolbar" aria-label="Thao tác dữ liệu XML">
+    <span class="xml-toolbar-label">Dữ liệu XML &amp; XSLT</span>
+    <div class="xml-toolbar-actions">
+        <form asp-action="NhapXml" method="post" class="m-0" data-submit-lock>
+            <button type="submit" class="btn btn-outline-primary btn-sm" data-loading-text="Đang nhập XML...">
+                Nhập XML (CauHoi.xml)
+            </button>
+        </form>
+
+        <a asp-action="XuatXml" class="btn btn-outline-secondary btn-sm">
+            Xuất XML
+        </a>
+
+        <a asp-action="XemXslt" class="btn btn-outline-secondary btn-sm">
+            Xem bằng XSLT
+        </a>
+    </div>
+</div>
+
+<search>
+    <form asp-action="Index" method="get" class="filter-card">
+        <div class="row g-3 align-items-end">
+            <div class="col-lg-5">
+                <label for="q">Từ khóa tìm kiếm</label>
+                <input id="q" name="q" type="search" class="form-control"
+                       value="@qVal"
+                       placeholder="Nhập mã hoặc nội dung câu hỏi..." />
+            </div>
+
+            <div class="col-lg-3">
+                <label for="hocPhan">Học phần</label>
+                <select id="hocPhan" name="hocPhan" class="form-select">
+                    <option value="">Tất cả học phần</option>
+                    @foreach (var hp in hocPhan)
+                    {
+                        <option value="@hp" selected="@(hp == hpChon)">@hp</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-lg-2">
+                <label for="mucDo">Mức độ</label>
+                <select id="mucDo" name="mucDo" class="form-select">
+                    <option value="">Tất cả</option>
+                    <option value="De" selected="@(mdChon == "De")">Dễ</option>
+                    <option value="TrungBinh" selected="@(mdChon == "TrungBinh")">Trung bình</option>
+                    <option value="Kho" selected="@(mdChon == "Kho")">Khó</option>
+                </select>
+            </div>
+
+            <div class="col-lg-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">Lọc</button>
+                @if (dangLoc)
+                {
+                    <a asp-action="Index" class="btn btn-outline-secondary text-nowrap">Xóa lọc</a>
+                }
+            </div>
+        </div>
+    </form>
+</search>
+
+<p class="page-description mb-3">
+    Hiển thị <strong>@Model.Count</strong> câu hỏi
+</p>
+
+@if (Model.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <h2 class="h5">Chưa có câu hỏi phù hợp</h2>
+            <p class="page-description mb-3">
+                Không tìm thấy câu hỏi nào khớp với bộ lọc hiện tại.
+            </p>
+            <div class="d-flex justify-content-center flex-wrap gap-2">
+                @if (dangLoc)
+                {
+                    <a asp-action="Index" class="btn btn-outline-secondary">Xóa bộ lọc</a>
+                }
+                <a asp-action="Them" class="btn btn-primary">+ Thêm câu hỏi</a>
+            </div>
+        </div>
+    </div>
+}
+
+@foreach (var cauHoi in Model)
+{
+    var mucDo = cauHoi.MucDo == "De" ? "Dễ"
+        : cauHoi.MucDo == "Kho" ? "Khó" : "Trung bình";
+
+    <article class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <span class="question-code">@cauHoi.Id</span>
+                    <span class="question-tag">@cauHoi.HocPhan</span>
+                    <span class="question-tag">Mức: @mucDo</span>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <a asp-action="Sua" asp-route-ma="@cauHoi.Id"
+                       class="btn btn-sm btn-outline-primary">Sửa</a>
+
+                    <form asp-action="Xoa" method="post" class="m-0"
+                          onsubmit="return confirm('Bạn muốn xóa câu hỏi @cauHoi.Id?');">
+                        <input type="hidden" name="ma" value="@cauHoi.Id" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                    </form>
+                </div>
+            </div>
+
+            <h2 class="question-content">@cauHoi.NoiDung</h2>
+
+            <div class="answer-grid mt-3">
+                @foreach (var dapAn in cauHoi.CacDapAn)
+                {
+                    var dung = dapAn.Id == cauHoi.DapAnDung;
+                    <div class="answer-item @(dung ? "answer-item-correct" : "")">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <span><strong>@dapAn.Id.</strong> @dapAn.NoiDung</span>
+                            @if (dung)
+                            {
+                                <span class="status-badge status-open">Đáp án đúng</span>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </article>
+}

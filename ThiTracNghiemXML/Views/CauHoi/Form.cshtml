@@ -1,0 +1,132 @@
+﻿@model ThiTracNghiemXML.Models.ThemCauHoiInput
+
+@{
+    var dangSua = ViewData["DangSua"] is true;
+    ViewData["Title"] = dangSua ? "Sửa câu hỏi" : "Thêm câu hỏi";
+    var hocPhan = (Dictionary<string, string>)ViewData["HocPhan"]!;
+    var cacLuaChon = new[] { "A", "B", "C", "D" };
+}
+
+<div class="page-header">
+    <div>
+        <div class="eyebrow">NGÂN HÀNG CÂU HỎI</div>
+        <h1>@ViewData["Title"]</h1>
+        <p class="page-description mb-0">
+            Điền nội dung câu hỏi, đủ 4 lựa chọn và đánh dấu một đáp án đúng.
+        </p>
+    </div>
+
+    <div class="page-header-actions">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            ← Quay lại ngân hàng
+        </a>
+    </div>
+</div>
+
+<form asp-action="@(dangSua ? "Sua" : "Them")"
+      asp-route-ma="@(dangSua ? Model.Id : null)"
+      method="post"
+      class="card"
+      data-submit-lock>
+    <div class="card-body">
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert-box alert-box-danger" role="alert">
+                <strong>Vui lòng kiểm tra lại dữ liệu câu hỏi:</strong>
+                <div asp-validation-summary="All" class="mt-1"></div>
+            </div>
+        }
+
+        <fieldset class="form-section">
+            <legend>1. Thông tin và nội dung câu hỏi</legend>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="Id">Mã câu hỏi</label>
+                    <input asp-for="Id" class="form-control"
+                           readonly="@dangSua"
+                           autocapitalize="characters"
+                           spellcheck="false"
+                           placeholder="Ví dụ: CH003"
+                           required />
+                    <span class="form-hint">Chỉ gồm chữ không dấu, số, _ hoặc -.</span>
+                </div>
+
+                <div class="col-md-5">
+                    <label asp-for="HocPhan">Học phần</label>
+                    <select asp-for="HocPhan" class="form-select" required>
+                        <option value="">Chọn học phần</option>
+                        @foreach (var hp in hocPhan)
+                        {
+                            <option value="@hp.Key">@hp.Value</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label asp-for="MucDo">Mức độ</label>
+                    <select asp-for="MucDo" class="form-select" required>
+                        <option value="De">Dễ</option>
+                        <option value="TrungBinh">Trung bình</option>
+                        <option value="Kho">Khó</option>
+                    </select>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="NoiDung">Nội dung câu hỏi</label>
+                    <textarea asp-for="NoiDung" class="form-control" rows="4"
+                              placeholder="Nhập nội dung câu hỏi tại đây..." required></textarea>
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+            <legend>2. Bốn lựa chọn trả lời</legend>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="A">Lựa chọn A</label>
+                    <input asp-for="A" class="form-control" placeholder="Nội dung đáp án A" required />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="B">Lựa chọn B</label>
+                    <input asp-for="B" class="form-control" placeholder="Nội dung đáp án B" required />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="C">Lựa chọn C</label>
+                    <input asp-for="C" class="form-control" placeholder="Nội dung đáp án C" required />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="D">Lựa chọn D</label>
+                    <input asp-for="D" class="form-control" placeholder="Nội dung đáp án D" required />
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset class="form-section mb-4">
+            <legend>3. Chọn một đáp án đúng</legend>
+
+            <div class="correct-choice-grid">
+                @foreach (var pa in cacLuaChon)
+                {
+                    var idRadio = $"DapAnDung_{pa}";
+                    <label class="correct-choice-card" for="@idRadio">
+                        <input type="radio"
+                               id="@idRadio"
+                               name="DapAnDung"
+                               value="@pa"
+                               checked="@(Model.DapAnDung == pa)" />
+                        <span>Đáp án @pa</span>
+                    </label>
+                }
+            </div>
+        </fieldset>
+
+        <div class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary" data-loading-text="Đang lưu câu hỏi...">
+                @(dangSua ? "Lưu thay đổi" : "Thêm câu hỏi")
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+        </div>
+    </div>
+</form>
