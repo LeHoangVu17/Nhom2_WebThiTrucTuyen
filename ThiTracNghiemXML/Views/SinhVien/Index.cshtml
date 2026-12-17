@@ -1,0 +1,127 @@
+﻿@using System.Data
+@model DataTable
+
+@{
+    Layout = "_SinhVienLayout";
+    ViewData["Title"] = "Bài thi";
+
+    var hocPhan = (Dictionary<string, string>)ViewData["HocPhan"]!;
+    var daChon = Context.Request.Query["hocPhan"].ToString();
+
+    string Gio(object value) =>
+        value == DBNull.Value
+            ? "Không giới hạn"
+            : ((DateTime)value).AddHours(7).ToString("dd/MM/yyyy HH:mm");
+
+    string BadgeClass(string trangThai) => trangThai switch
+    {
+        "Đang mở" => "status-open",
+        "Chưa mở" => "status-upcoming",
+        _ => "status-closed"
+    };
+}
+
+<section class="student-welcome">
+    <div class="eyebrow">CỔNG THI SINH VIÊN</div>
+    <h1>Danh sách bài thi</h1>
+    <p class="page-description mb-0">
+        Chọn bài thi có trạng thái <strong>Đang mở</strong> để vào phòng thi. Nếu bạn có lượt thi chưa nộp, hãy vào mục <a asp-action="LichSu">Lịch sử</a> để tiếp tục.
+    </p>
+</section>
+
+<div class="student-section-heading">
+    <div>
+        <h2 class="mb-1">Bài thi đã công bố</h2>
+        <span class="page-description">Tìm thấy <strong>@Model.Rows.Count</strong> bài thi</span>
+    </div>
+
+    <search>
+        <form asp-action="Index" method="get" class="d-flex align-items-end flex-wrap gap-2">
+            <div>
+                <label for="hocPhan">Lọc theo học phần</label>
+                <select id="hocPhan" name="hocPhan" class="form-select">
+                    <option value="">Tất cả học phần</option>
+                    @foreach (var hp in hocPhan)
+                    {
+                        <option value="@hp.Key" selected="@(hp.Key == daChon)">
+                            @hp.Value
+                        </option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Lọc</button>
+            @if (!string.IsNullOrWhiteSpace(daChon))
+            {
+                <a asp-action="Index" class="btn btn-outline-secondary">Tất cả</a>
+            }
+        </form>
+    </search>
+</div>
+
+@if (Model.Rows.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <h3 class="h5">Chưa có bài thi phù hợp</h3>
+            <p class="page-description mb-3">
+                Hiện chưa có bài thi nào được công bố trong học phần đã chọn.
+            </p>
+            @if (!string.IsNullOrWhiteSpace(daChon))
+            {
+                <a asp-action="Index" class="btn btn-outline-primary">Xem tất cả học phần</a>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="student-exam-grid">
+        @foreach (DataRow de in Model.Rows)
+        {
+            var trangThai = (string)de["TrangThai"];
+
+            <article class="student-exam-card">
+                <div class="student-exam-card-top">
+                    <span class="student-exam-subject">@de["TenHocPhan"]</span>
+                    <span class="status-badge @BadgeClass(trangThai)">@trangThai</span>
+                </div>
+
+                <h3 class="h5 fw-bold mb-1">@de["TieuDe"]</h3>
+
+                <div class="student-exam-info">
+                    <span>@de["SoCau"] câu hỏi</span>
+                    <span>@de["ThoiGianPhut"] phút</span>
+                    <span>Tối đa @de["SoLuotToiDa"] lượt</span>
+                </div>
+
+                <div class="student-exam-schedule">
+                    <div><strong>Mở đề (giờ VN):</strong> @Gio(de["MoThiUtc"])</div>
+                    <div><strong>Đóng đề (giờ VN):</strong> @Gio(de["DongThiUtc"])</div>
+                </div>
+
+                <div class="mt-auto">
+                    @if (trangThai == "Đang mở")
+                    {
+                        <a asp-controller="Thi" asp-action="BatDau"
+                           asp-route-maDe="@de["MaDeThi"]"
+                           class="btn btn-primary w-100">
+                            Vào thi →
+                        </a>
+                    }
+                    else if (trangThai == "Chưa mở")
+                    {
+                        <div class="alert-box alert-box-warning mb-0 py-2 text-center fw-semibold">
+                            Chưa mở — vui lòng quay lại khi đến giờ thi
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert-box alert-box-danger mb-0 py-2 text-center fw-semibold">
+                            Đã đóng — hết thời gian vào thi
+                        </div>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+}

@@ -1,0 +1,161 @@
+﻿@using System.Security.Claims
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var hoTen = User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "Người dùng";
+    var role = User.FindFirstValue(ClaimTypes.Role) ?? "";
+    var vaiTroNhan = role switch
+    {
+        "QuanTri" => "Quản trị viên",
+        "GiangVien" => "Giảng viên",
+        "SinhVien" => "Sinh viên",
+        _ => "Tài khoản"
+    };
+    var tenVietTat = string.Concat(
+        hoTen.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .TakeLast(2)
+            .Select(w => char.ToUpperInvariant(w[0])));
+    if (string.IsNullOrEmpty(tenVietTat))
+    {
+        tenVietTat = "EX";
+    }
+    var laQuanLy = User.IsInRole("QuanTri") || User.IsInRole("GiangVien");
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] — ExamXML</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <a class="visually-hidden-focusable skip-link" href="#mainContent">Bỏ qua điều hướng</a>
+
+    <div class="app-shell">
+        <aside id="appSidebar" class="sidebar" aria-label="Điều hướng quản trị">
+            <div class="sidebar-top">
+                <a class="brand" asp-controller="Home" asp-action="Index">
+                    <span class="brand-symbol" aria-hidden="true">E</span>
+                    <span>ExamXML<small>CỔNG THI TRẮC NGHIỆM</small></span>
+                </a>
+                <button id="sidebarClose" type="button" class="sidebar-close" aria-label="Đóng thanh điều hướng">
+                    Đóng
+                </button>
+            </div>
+
+            <p class="menu-label">ĐIỀU HƯỚNG CHÍNH</p>
+
+            <nav class="side-nav" aria-label="Điều hướng chính">
+                <a class="@(controller == "Home" ? "active" : "")"
+                   aria-current="@(controller == "Home" ? "page" : null)"
+                   asp-controller="Home" asp-action="Index">
+                    <span class="nav-icon" aria-hidden="true">◈</span>
+                    <span>Tổng quan</span>
+                </a>
+
+                @if (laQuanLy)
+                {
+                    <a class="@(controller == "CauHoi" ? "active" : "")"
+                       aria-current="@(controller == "CauHoi" ? "page" : null)"
+                       asp-controller="CauHoi" asp-action="Index">
+                        <span class="nav-icon" aria-hidden="true">▤</span>
+                        <span>Ngân hàng câu hỏi</span>
+                    </a>
+
+                    <a class="@(controller == "DeThi" ? "active" : "")"
+                       aria-current="@(controller == "DeThi" ? "page" : null)"
+                       asp-controller="DeThi" asp-action="Index">
+                        <span class="nav-icon" aria-hidden="true">▧</span>
+                        <span>Tạo đề thi</span>
+                    </a>
+
+                    <a class="@(controller == "QuanLy" && action == "KyThi" ? "active" : "")"
+                       aria-current="@(controller == "QuanLy" && action == "KyThi" ? "page" : null)"
+                       asp-controller="QuanLy" asp-action="KyThi">
+                        <span class="nav-icon" aria-hidden="true">▣</span>
+                        <span>Kỳ thi</span>
+                    </a>
+
+                    <a class="@(controller == "QuanLy" && action == "KetQua" ? "active" : "")"
+                       aria-current="@(controller == "QuanLy" && action == "KetQua" ? "page" : null)"
+                       asp-controller="QuanLy" asp-action="KetQua">
+                        <span class="nav-icon" aria-hidden="true">▥</span>
+                        <span>Bảng điểm & thống kê</span>
+                    </a>
+                }
+
+                @if (User.IsInRole("QuanTri"))
+                {
+                    <a class="@(controller == "QuanLy" && action == "TaiKhoan" ? "active" : "")"
+                       aria-current="@(controller == "QuanLy" && action == "TaiKhoan" ? "page" : null)"
+                       asp-controller="QuanLy" asp-action="TaiKhoan">
+                        <span class="nav-icon" aria-hidden="true">◉</span>
+                        <span>Tài khoản</span>
+                    </a>
+                }
+
+                <a class="@(controller == "HoSo" ? "active" : "")"
+                   aria-current="@(controller == "HoSo" ? "page" : null)"
+                   asp-controller="HoSo" asp-action="DoiMatKhau">
+                    <span class="nav-icon" aria-hidden="true">◇</span>
+                    <span>Đổi mật khẩu</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <span class="status-dot" aria-hidden="true"></span>
+                <div>
+                    Công nghệ XML
+                    <small>Quản lý · Trộn đề · Thi trực tuyến</small>
+                </div>
+            </div>
+        </aside>
+
+        <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+        <div class="main-shell">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button id="sidebarToggle"
+                            type="button"
+                            class="btn btn-outline-secondary btn-sm menu-toggle"
+                            aria-expanded="false"
+                            aria-controls="appSidebar">
+                        ☰ Danh mục
+                    </button>
+                    <span class="topbar-title">Hệ thống quản lý thi trắc nghiệm đại học</span>
+                </div>
+
+                <div class="profile">
+                    <span class="avatar" aria-hidden="true">@tenVietTat</span>
+                    <div class="profile-meta">
+                        <span class="profile-name">@hoTen</span>
+                        <span class="role-pill">@vaiTroNhan</span>
+                    </div>
+                    <form asp-controller="TaiKhoan" asp-action="DangXuat" method="post" class="ms-1">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">
+                            Đăng xuất
+                        </button>
+                    </form>
+                </div>
+            </header>
+
+            <main id="mainContent" class="page-content">
+                @RenderBody()
+            </main>
+
+            <footer class="app-footer">
+                <span>ExamXML — Cổng quản lý ngân hàng câu hỏi và tổ chức thi</span>
+                <span>@DateTime.Now.Year</span>
+            </footer>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

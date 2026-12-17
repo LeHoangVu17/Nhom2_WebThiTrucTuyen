@@ -1,0 +1,90 @@
+﻿@model ThiTracNghiemXML.Models.DangNhapInput
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Đăng nhập — ExamXML</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="auth-page">
+    <main class="auth-card">
+        <div class="auth-brand-row">
+            <div class="auth-brand" aria-hidden="true">E</div>
+            <div>
+                <div class="auth-system-name">ExamXML</div>
+                <div class="auth-system-sub">Cổng thi trắc nghiệm đại học</div>
+            </div>
+        </div>
+
+        <h1 class="h3 mb-2">Đăng nhập hệ thống</h1>
+        <p class="page-description mb-4">
+            Sử dụng tài khoản được cấp để quản lý ngân hàng đề hoặc tham gia làm bài thi.
+        </p>
+
+        @if (TempData["ThongBao"] is string tb)
+        {
+            <div class="alert-box alert-box-success" role="status">
+                <strong>Thành công:</strong> @tb
+            </div>
+        }
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert-box alert-box-danger" role="alert">
+                <strong>Không thể đăng nhập:</strong>
+                <div asp-validation-summary="All" class="mt-1"></div>
+            </div>
+        }
+
+        <form asp-controller="TaiKhoan" asp-action="DangNhap" method="post" data-submit-lock>
+            <input asp-for="ReturnUrl" type="hidden" />
+
+            <div class="mb-3">
+                <label asp-for="TenDangNhap">Tên đăng nhập</label>
+                <input asp-for="TenDangNhap"
+                       class="form-control"
+                       autocomplete="username"
+                       autocapitalize="none"
+                       autocorrect="off"
+                       spellcheck="false"
+                       enterkeyhint="next"
+                       required />
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="MatKhau">Mật khẩu</label>
+                <div class="password-field">
+                    <input asp-for="MatKhau"
+                           type="password"
+                           class="form-control"
+                           autocomplete="current-password"
+                           enterkeyhint="done"
+                           required />
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            data-toggle-password="MatKhau"
+                            aria-pressed="false"
+                            aria-label="Hiện hoặc ẩn mật khẩu">
+                        Hiện
+                    </button>
+                </div>
+            </div>
+
+            <button type="submit"
+                    class="btn btn-primary w-100"
+                    data-loading-text="Đang đăng nhập...">
+                Đăng nhập
+            </button>
+        </form>
+    </main>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>

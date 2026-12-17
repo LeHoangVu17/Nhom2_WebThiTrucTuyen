@@ -1,0 +1,28 @@
+﻿@{
+    Layout = User.IsInRole("SinhVien")
+        ? "_SinhVienLayout" : "_Layout";
+    ViewData["Title"] = "Không có quyền truy cập";
+}
+
+<div class="card">
+    <div class="card-body p-4 p-md-5">
+        <div class="eyebrow">QUYỀN TRUY CẬP</div>
+        <h1>Bạn không có quyền mở trang này</h1>
+        <p class="page-description mb-4">
+            Chức năng này chỉ dành cho vai trò được phân quyền phù hợp.
+        </p>
+
+        @if (User.IsInRole("SinhVien"))
+        {
+            <a asp-controller="SinhVien" asp-action="Index" class="btn btn-primary">
+                Về danh sách bài thi
+            </a>
+        }
+        else
+        {
+            <a asp-controller="Home" asp-action="Index" class="btn btn-primary">
+                Về trang tổng quan
+            </a>
+        }
+    </div>
+</div>

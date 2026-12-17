@@ -1,0 +1,116 @@
+﻿@using System.Data
+@model DataTable
+
+@{
+    ViewData["Title"] = "Bảng điểm và thống kê";
+
+    var danhSachDe = (DataTable)ViewData["DeThi"]!;
+    var deChon = Context.Request.Query["maDe"].ToString();
+    var q = Context.Request.Query["q"].ToString();
+
+    var daNop = Model.AsEnumerable()
+        .Where(r => !r.IsNull("Diem"))
+        .ToList();
+
+    var dangLam = Model.Rows.Count - daNop.Count;
+
+    var diemTrungBinh = daNop.Count == 0
+        ? "—"
+        : daNop.Average(r => (decimal)r["Diem"]).ToString("0.##");
+
+    var dat = daNop.Count(r => (decimal)r["Diem"] >= 5);
+}
+
+<div class="page-header">
+    <div>
+        <div class="eyebrow">THEO DÕI ĐÁNH GIÁ</div>
+        <h1>Bảng điểm và thống kê</h1>
+        <p class="page-description mb-0">
+            Theo dõi kết quả làm bài của sinh viên theo đề thi và xuất báo cáo CSV.
+        </p>
+    </div>
+
+    <div class="page-header-actions">
+        <a asp-action="Csv"
+           asp-route-maDe="@deChon"
+           asp-route-q="@q"
+           class="btn btn-primary">
+            Xuất CSV
+        </a>
+    </div>
+</div>
+
+<section aria-label="Thống kê kết quả" class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">Bài đã nộp</div>
+        <div class="kpi-value">@daNop.Count</div>
+        <div class="kpi-sub">Đang làm bài: @dangLam lượt</div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-label">Điểm trung bình</div>
+        <div class="kpi-value">@diemTrungBinh</div>
+        <div class="kpi-sub">Thang điểm 10</div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-label">Bài đạt từ 5 điểm</div>
+        <div class="kpi-value">@dat</div>
+        <div class="kpi-sub">Trên tổng số @daNop.Count bài đã nộp</div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-label">Tổng số lượt hiển thị</div>
+        <div class="kpi-value">@Model.Rows.Count</div>
+        <div class="kpi-sub">Theo bộ lọc hiện tại</div>
+    </div>
+</section>
+
+<search>
+    <form asp-action="KetQua" method="get" class="filter-card">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="q">Tìm sinh viên hoặc đề thi</label>
+                <input id="q" name="q" type="search" value="@q"
+                       class="form-control"
+                       placeholder="Nhập tên, mã sinh viên hoặc tên đề..." />
+            </div>
+
+            <div class="col-md-4">
+                <label for="maDe">Đề thi</label>
+                <select id="maDe" name="maDe" class="form-select">
+                    <option value="">Tất cả đề thi</option>
+                    @foreach (DataRow de in danhSachDe.Rows)
+                    {
+                        <option value="@de["MaDeThi"]"
+                                selected="@((string)de["MaDeThi"] == deChon)">
+                            @de["TieuDe"]
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-4 d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary">Lọc kết quả</button>
+
+                <a asp-action="Csv"
+                   asp-route-maDe="@deChon"
+                   asp-route-q="@q"
+                   class="btn btn-outline-primary">
+                    Xuất CSV
+                </a>
+
+                @if (!string.IsNullOrWhiteSpace(q) || !string.IsNullOrWhiteSpace(deChon))
+                {
+                    <a asp-action="KetQua" class="btn btn-outline-secondary">Xóa lọc</a>
+                }
+            </div>
+        </div>
+    </form>
+</search>
+
+<div class="card">
+    <div class="card-body">
+        <partial name="_BangKetQua" model="Model" />
+    </div>
+</div>

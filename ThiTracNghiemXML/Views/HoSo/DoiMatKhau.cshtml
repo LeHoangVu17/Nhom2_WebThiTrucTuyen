@@ -1,0 +1,101 @@
+﻿@model ThiTracNghiemXML.Models.DoiMatKhauInput
+
+@{
+    Layout = User.IsInRole("SinhVien")
+        ? "_SinhVienLayout" : "_Layout";
+
+    ViewData["Title"] = "Đổi mật khẩu";
+}
+
+<div class="student-confirm">
+    <div class="page-header">
+        <div>
+            <div class="eyebrow">TÀI KHOẢN CÁ NHÂN</div>
+            <h1>Đổi mật khẩu</h1>
+            <p class="page-description mb-0">
+                Sau khi đổi mật khẩu thành công, hệ thống sẽ đăng xuất để bạn đăng nhập lại.
+            </p>
+        </div>
+    </div>
+
+    <form asp-action="DoiMatKhau" method="post" class="card" data-submit-lock>
+        <div class="card-body">
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert-box alert-box-danger" role="alert">
+                    <strong>Chưa thể đổi mật khẩu:</strong>
+                    <div asp-validation-summary="All" class="mt-1"></div>
+                </div>
+            }
+
+            <div class="mb-3">
+                <label asp-for="MatKhauCu">Mật khẩu hiện tại</label>
+                <div class="password-field">
+                    <input asp-for="MatKhauCu" type="password"
+                           autocomplete="current-password"
+                           class="form-control" required />
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            data-toggle-password="MatKhauCu"
+                            aria-pressed="false">
+                        Hiện
+                    </button>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="MatKhauMoi">Mật khẩu mới</label>
+                <div class="password-field">
+                    <input asp-for="MatKhauMoi" type="password"
+                           autocomplete="new-password"
+                           minlength="10"
+                           aria-describedby="matKhauMoiHint"
+                           class="form-control" required />
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            data-toggle-password="MatKhauMoi"
+                            aria-pressed="false">
+                        Hiện
+                    </button>
+                </div>
+                <span id="matKhauMoiHint" class="form-hint">
+                    Mật khẩu mới tối thiểu 10 ký tự.
+                </span>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="XacNhan">Nhập lại mật khẩu mới</label>
+                <div class="password-field">
+                    <input asp-for="XacNhan" type="password"
+                           autocomplete="new-password"
+                           minlength="10"
+                           class="form-control" required />
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            data-toggle-password="XacNhan"
+                            aria-pressed="false">
+                        Hiện
+                    </button>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary" data-loading-text="Đang cập nhật...">
+                    Đổi mật khẩu
+                </button>
+                @if (User.IsInRole("SinhVien"))
+                {
+                    <a asp-controller="SinhVien" asp-action="Index" class="btn btn-outline-secondary">
+                        Quay lại bài thi
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">
+                        Quay lại tổng quan
+                    </a>
+                }
+            </div>
+        </div>
+    </form>
+</div>

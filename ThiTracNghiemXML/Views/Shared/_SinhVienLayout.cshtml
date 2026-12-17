@@ -1,0 +1,82 @@
+﻿@using System.Security.Claims
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var hoTen = User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "Sinh viên";
+    var maSinhVien = User.FindFirstValue("MaSinhVien");
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] — ExamXML</title>
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <a class="visually-hidden-focusable skip-link" href="#studentMain">Bỏ qua điều hướng</a>
+
+    <header class="student-header">
+        <div class="student-header-inner">
+            <a asp-controller="SinhVien" asp-action="Index" class="student-brand">
+                <span class="brand-symbol" aria-hidden="true">E</span>
+                <span>ExamXML</span>
+            </a>
+
+            <button id="studentNavToggle"
+                    type="button"
+                    class="student-nav-toggle"
+                    aria-expanded="false"
+                    aria-controls="studentHeaderControls">
+                ☰ Menu
+            </button>
+
+            <div id="studentHeaderControls" class="student-header-controls">
+                <nav class="student-nav" aria-label="Điều hướng sinh viên">
+                    <a asp-controller="SinhVien" asp-action="Index"
+                       aria-current="@(controller == "SinhVien" && action == "Index" ? "page" : null)">
+                        Bài thi
+                    </a>
+
+                    <a asp-controller="SinhVien" asp-action="LichSu"
+                       aria-current="@(controller == "SinhVien" && action == "LichSu" ? "page" : null)">
+                        Lịch sử
+                    </a>
+
+                    <a asp-controller="HoSo" asp-action="DoiMatKhau"
+                       aria-current="@(controller == "HoSo" ? "page" : null)">
+                        Đổi mật khẩu
+                    </a>
+                </nav>
+
+                <div class="student-user-bar">
+                    <span class="student-user">
+                        @hoTen@(string.IsNullOrWhiteSpace(maSinhVien) ? "" : $" ({maSinhVien})")
+                    </span>
+
+                    <form asp-controller="TaiKhoan" asp-action="DangXuat" method="post">
+                        <button type="submit" class="btn btn-sm student-logout-btn">
+                            Đăng xuất
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main id="studentMain" class="student-main">
+        @RenderBody()
+    </main>
+
+    <footer class="student-footer">
+        ExamXML · Cổng thi trắc nghiệm trực tuyến
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

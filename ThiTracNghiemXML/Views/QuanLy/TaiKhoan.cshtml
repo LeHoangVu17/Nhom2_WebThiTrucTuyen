@@ -1,0 +1,178 @@
+﻿@using System.Data
+@model ThiTracNghiemXML.Models.TaiKhoanInput
+
+@{
+    ViewData["Title"] = "Quản lý tài khoản";
+    var danhSach = (DataTable)ViewData["DanhSach"]!;
+    var dangSua = !string.IsNullOrEmpty(Model.Ma);
+
+    string TenVaiTro(string? role) => role switch
+    {
+        "QuanTri" => "Quản trị viên",
+        "GiangVien" => "Giảng viên",
+        "SinhVien" => "Sinh viên",
+        _ => role ?? ""
+    };
+}
+
+<div class="page-header">
+    <div>
+        <div class="eyebrow">QUẢN TRỊ HỆ THỐNG</div>
+        <h1>Quản lý tài khoản</h1>
+        <p class="page-description mb-0">
+            Tạo mới, phân quyền, cập nhật thông tin và khóa hoặc mở khóa tài khoản đăng nhập.
+        </p>
+    </div>
+
+    @if (dangSua)
+    {
+        <div class="page-header-actions">
+            <a asp-action="TaiKhoan" class="btn btn-outline-secondary">
+                + Tạo tài khoản mới
+            </a>
+        </div>
+    }
+</div>
+
+@if (TempData["ThongBao"] is string tb)
+{
+    <div class="alert-box alert-box-success" role="status">
+        <strong>Thành công:</strong> @tb
+    </div>
+}
+
+<form asp-action="TaiKhoan" method="post" class="card mb-4" data-submit-lock>
+    <div class="card-body">
+        <h2 class="mb-3">@(dangSua ? "Chỉnh sửa tài khoản" : "Tạo tài khoản mới")</h2>
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert-box alert-box-danger" role="alert">
+                <strong>Không thể lưu tài khoản:</strong>
+                <div asp-validation-summary="All" class="mt-1"></div>
+            </div>
+        }
+
+        <input asp-for="Ma" type="hidden" />
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="TenDangNhap">Tên đăng nhập</label>
+                <input asp-for="TenDangNhap" class="form-control"
+                       autocomplete="off"
+                       autocapitalize="none"
+                       spellcheck="false"
+                       required />
+                <span class="form-hint">Không chứa khoảng trắng hoặc dấu tiếng Việt.</span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="HoTen">Họ và tên</label>
+                <input asp-for="HoTen" class="form-control" required />
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="VaiTro">Vai trò</label>
+                <select asp-for="VaiTro" class="form-select" required>
+                    <option value="SinhVien">Sinh viên</option>
+                    <option value="GiangVien">Giảng viên</option>
+                    <option value="QuanTri">Quản trị viên</option>
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="MaSinhVien">Mã sinh viên (nếu là sinh viên)</label>
+                <input asp-for="MaSinhVien" class="form-control" placeholder="Ví dụ: SV001" />
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="MatKhauMoi">
+                    @(dangSua ? "Mật khẩu mới (để trống nếu giữ nguyên)" : "Mật khẩu (tối thiểu 10 ký tự)")
+                </label>
+                <div class="password-field">
+                    <input asp-for="MatKhauMoi" type="password"
+                           class="form-control" autocomplete="new-password" />
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            data-toggle-password="MatKhauMoi"
+                            aria-pressed="false">
+                        Hiện
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center flex-wrap gap-3 mt-4">
+            <label class="form-check-inline-control" for="KichHoat">
+                <input asp-for="KichHoat" />
+                <span>Cho phép đăng nhập (đang hoạt động)</span>
+            </label>
+
+            <button type="submit" class="btn btn-primary" data-loading-text="Đang lưu...">
+                Lưu tài khoản
+            </button>
+
+            @if (dangSua)
+            {
+                <a asp-action="TaiKhoan" class="btn btn-outline-secondary">Hủy sửa</a>
+            }
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h2 class="mb-0">Danh sách tài khoản (@danhSach.Rows.Count)</h2>
+        </div>
+
+        @if (danhSach.Rows.Count == 0)
+        {
+            <p class="page-description mb-0">Chưa có tài khoản nào trong hệ thống.</p>
+        }
+        else
+        {
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Danh sách tài khoản">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Tên đăng nhập</th>
+                            <th>Họ và tên</th>
+                            <th>Vai trò</th>
+                            <th>Mã sinh viên</th>
+                            <th>Trạng thái</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (DataRow r in danhSach.Rows)
+                        {
+                            var hoatDong = (bool)r["KichHoat"];
+                            var vaiTro = r["VaiTro"]?.ToString();
+                            var maSv = r["MaSinhVien"] == DBNull.Value ? "" : r["MaSinhVien"].ToString();
+
+                            <tr>
+                                <td><strong>@r["TenDangNhap"]</strong></td>
+                                <td>@r["HoTen"]</td>
+                                <td>@TenVaiTro(vaiTro)</td>
+                                <td>@(string.IsNullOrWhiteSpace(maSv) ? "—" : maSv)</td>
+                                <td>
+                                    <span class="status-badge @(hoatDong ? "status-active" : "status-locked")">
+                                        @(hoatDong ? "Đang hoạt động" : "Bị khóa")
+                                    </span>
+                                </td>
+                                <td>
+                                    <a asp-action="TaiKhoan"
+                                       asp-route-ma="@r["MaTaiKhoan"]"
+                                       class="btn btn-sm btn-outline-primary">
+                                        Sửa
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

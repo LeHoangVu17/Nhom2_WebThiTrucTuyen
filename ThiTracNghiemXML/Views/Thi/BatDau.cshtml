@@ -1,0 +1,77 @@
+﻿@model ThiTracNghiemXML.Models.BatDauThiInput
+
+@{
+    var laSinhVien = User.IsInRole("SinhVien");
+    Layout = laSinhVien ? "_SinhVienLayout" : "_Layout";
+
+    var deThi = (ThiTracNghiemXML.Models.DeThi)ViewData["DeThi"]!;
+    ViewData["Title"] = "Xác nhận vào thi";
+}
+
+<div class="student-confirm">
+    @if (laSinhVien)
+    {
+        <a asp-controller="SinhVien" asp-action="Index" class="d-inline-block mb-3 text-decoration-none fw-semibold">
+            ← Quay lại danh sách bài thi
+        </a>
+    }
+    else
+    {
+        <a asp-controller="DeThi" asp-action="Index" class="d-inline-block mb-3 text-decoration-none fw-semibold">
+            ← Quay lại danh sách đề thi
+        </a>
+    }
+
+    <div class="card">
+        <div class="card-body p-4 p-md-5">
+            <div class="eyebrow">XÁC NHẬN VÀO THI</div>
+            <h1>@deThi.TieuDe</h1>
+            <p class="page-description mb-4">
+                Kiểm tra thông tin thí sinh và quy định làm bài trước khi hệ thống bắt đầu tính giờ.
+            </p>
+
+            <div class="student-confirm-info mb-4">
+                <div>
+                    <small>Họ và tên thí sinh</small>
+                    <strong>@Model.HoTen</strong>
+                </div>
+                <div>
+                    <small>Mã sinh viên / tài khoản</small>
+                    <strong>@Model.MaSinhVien</strong>
+                </div>
+                <div>
+                    <small>Số câu hỏi</small>
+                    <strong>@deThi.CacCauHoi.Count câu</strong>
+                </div>
+                <div>
+                    <small>Thời lượng làm bài</small>
+                    <strong>@deThi.ThoiGianPhut phút</strong>
+                </div>
+            </div>
+
+            <h2 class="h5">Lưu ý trước khi làm bài</h2>
+            <ul class="student-instructions">
+                <li>Thời gian chỉ bắt đầu đếm ngược sau khi bạn nhấn <strong>Bắt đầu làm bài</strong>.</li>
+                <li>Nếu kỳ thi đóng trước khi hết thời lượng, hạn nộp sẽ lấy theo giờ đóng kỳ thi.</li>
+                <li>Mỗi câu hỏi chỉ chọn một đáp án; lựa chọn được tự động lưu ngay khi bạn chọn.</li>
+                <li>Bạn có thể nộp bài sớm hoặc hệ thống sẽ tự chấm theo đáp án đã lưu khi hết giờ.</li>
+            </ul>
+
+            <form asp-action="BatDau" method="post" data-submit-lock>
+                <input asp-for="MaDeThi" type="hidden" />
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert-box alert-box-danger" role="alert">
+                        <strong>Không thể bắt đầu bài thi:</strong>
+                        <div asp-validation-summary="All" class="mt-1"></div>
+                    </div>
+                }
+
+                <button type="submit" class="btn btn-primary w-100" data-loading-text="Đang mở phòng thi...">
+                    Bắt đầu làm bài
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
