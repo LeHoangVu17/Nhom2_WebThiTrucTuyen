@@ -35,16 +35,13 @@
 
 Yêu cầu .NET 8 SDK hoặc SDK tương thích và SQL Server/LocalDB. Cấu hình `ConnectionStrings:DefaultConnection` trong `ThiTracNghiemXML/appsettings.json` cho máy chạy.
 
-Thư mục `Database/` chứa script SQL gốc để tạo cơ sở dữ liệu và dữ liệu mẫu. Chạy bằng SQL Server Management Studio hoặc sqlcmd theo thứ tự:
+Chạy [Database/ThiTracNghiemXML.sql](Database/ThiTracNghiemXML.sql) bằng SQL Server Management Studio hoặc `sqlcmd`. File này tạo cơ sở dữ liệu, các bảng, ràng buộc và dữ liệu mẫu. Có thể chạy lại mà không tạo dữ liệu trùng.
 
-1. `dbThiTracNghiemXML.sql`
-2. `dbDeThi.sql`
-3. `dbLuotThi.sql`
-4. `dbTaiKhoan.sql`
-5. `CapNhatTrangThaicuadbDeThi.sql`
-6. `DuLieuMau.sql`
+```powershell
+sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -f 65001 -i .\Database\ThiTracNghiemXML.sql
+```
 
-Các script dữ liệu mẫu chỉ phục vụ môi trường học tập/demo. Ứng dụng không tự tạo bảng khi chạy.
+Dữ liệu mẫu dùng cho môi trường học tập và demo. Ứng dụng tạo tài khoản mẫu khi chạy trong môi trường Development.
 
 ```powershell
 dotnet build .\ThiTracNghiemXML\ThiTracNghiemXML.csproj --configuration Release

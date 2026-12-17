@@ -1,6 +1,257 @@
-﻿USE ThiTracNghiemXML;
+﻿-- Khởi tạo cơ sở dữ liệu ThiTracNghiemXML và dữ liệu mẫu.
+-- Chạy toàn bộ file bằng SQL Server Management Studio hoặc sqlcmd.
+-- Có thể chạy lại: các bảng và dữ liệu mẫu đã có sẽ được giữ nguyên.
+-- Ứng dụng tạo tài khoản thử khi chạy ở môi trường Development.
+
+-- 1. Nội dung từ dbThiTracNghiemXML.sql
+USE master;
 GO
 
+IF DB_ID(N'ThiTracNghiemXML') IS NULL
+    CREATE DATABASE ThiTracNghiemXML;
+GO
+
+USE ThiTracNghiemXML;
+GO
+
+-- Danh sách học phần
+IF OBJECT_ID(N'dbo.HocPhan', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.HocPhan
+    (
+        MaHocPhan VARCHAR(30) NOT NULL,
+        TenHocPhan NVARCHAR(100) NOT NULL,
+
+        CONSTRAINT PK_HocPhan PRIMARY KEY (MaHocPhan)
+    );
+END;
+GO
+
+-- Ngân hàng câu hỏi
+IF OBJECT_ID(N'dbo.CauHoi', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.CauHoi
+    (
+        MaCauHoi VARCHAR(30) NOT NULL,
+        MaHocPhan VARCHAR(30) NOT NULL,
+        NoiDung NVARCHAR(2000) NOT NULL,
+        MucDo VARCHAR(20) NOT NULL,
+        DapAnDung CHAR(1) NOT NULL,
+        NgayTao DATETIME2 NOT NULL
+            CONSTRAINT DF_CauHoi_NgayTao DEFAULT SYSDATETIME(),
+
+        CONSTRAINT PK_CauHoi PRIMARY KEY (MaCauHoi),
+
+        CONSTRAINT FK_CauHoi_HocPhan
+            FOREIGN KEY (MaHocPhan)
+            REFERENCES dbo.HocPhan(MaHocPhan),
+
+        CONSTRAINT CK_CauHoi_MucDo
+            CHECK (MucDo IN ('De', 'TrungBinh', 'Kho')),
+
+        CONSTRAINT CK_CauHoi_DapAnDung
+            CHECK (DapAnDung IN ('A', 'B', 'C', 'D'))
+    );
+END;
+GO
+
+-- Các lựa chọn trả lời của từng câu hỏi
+IF OBJECT_ID(N'dbo.DapAn', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.DapAn
+    (
+        MaCauHoi VARCHAR(30) NOT NULL,
+        MaDapAn CHAR(1) NOT NULL,
+        NoiDung NVARCHAR(2000) NOT NULL,
+
+        CONSTRAINT PK_DapAn
+            PRIMARY KEY (MaCauHoi, MaDapAn),
+
+        CONSTRAINT FK_DapAn_CauHoi
+            FOREIGN KEY (MaCauHoi)
+            REFERENCES dbo.CauHoi(MaCauHoi)
+            ON DELETE CASCADE,
+
+        CONSTRAINT CK_DapAn_Ma
+            CHECK (MaDapAn IN ('A', 'B', 'C', 'D'))
+    );
+END;
+GO
+
+-- Học phần mẫu; chạy lại không tạo dữ liệu trùng
+INSERT INTO dbo.HocPhan (MaHocPhan, TenHocPhan)
+SELECT mau.Ma, mau.Ten
+FROM
+(
+    VALUES
+        ('CongNgheXML', N'Công nghệ XML'),
+        ('LapTrinhCSharp', N'Lập trình C#'),
+        ('CoSoDuLieu', N'Cơ sở dữ liệu'),
+        ('LapTrinhWeb', N'Lập trình Web')
+) AS mau(Ma, Ten)
+WHERE NOT EXISTS
+(
+    SELECT 1
+    FROM dbo.HocPhan AS hp
+    WHERE hp.MaHocPhan = mau.Ma
+);
+GO
+
+SELECT * FROM dbo.HocPhan;
+SELECT * FROM dbo.CauHoi;
+SELECT * FROM dbo.DapAn;
+GO
+
+-- 2. Nội dung từ dbDeThi.sql
+IF OBJECT_ID(N'dbo.DeThi', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.DeThi
+    (
+        MaDeThi VARCHAR(32) NOT NULL PRIMARY KEY,
+        TieuDe NVARCHAR(150) NOT NULL,
+        MaHocPhan VARCHAR(30) NOT NULL,
+        ThoiGianPhut INT NOT NULL,
+        SoCau INT NOT NULL,
+        NoiDungXml XML NOT NULL,
+        NgayTao DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+
+        CONSTRAINT FK_DeThi_HocPhan
+            FOREIGN KEY (MaHocPhan)
+            REFERENCES dbo.HocPhan(MaHocPhan),
+
+        CONSTRAINT CK_DeThi_ThoiGian
+            CHECK (ThoiGianPhut BETWEEN 1 AND 180),
+
+        CONSTRAINT CK_DeThi_SoCau
+            CHECK (SoCau BETWEEN 1 AND 100)
+    );
+END;
+GO
+
+-- 3. Nội dung từ dbLuotThi.sql
+IF OBJECT_ID(N'dbo.LuotThi', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.LuotThi
+    (
+        MaLuotThi VARCHAR(32) NOT NULL PRIMARY KEY,
+        MaDeThi VARCHAR(32) NOT NULL,
+        MaSinhVien NVARCHAR(30) NOT NULL,
+        HoTen NVARCHAR(100) NOT NULL,
+        ChuSoHuu VARCHAR(32) NOT NULL,
+        BatDauUtc DATETIME2 NOT NULL,
+        HanNopUtc DATETIME2 NOT NULL,
+        BaiLamXml XML NOT NULL DEFAULT '<BaiLam />',
+        NgayNopUtc DATETIME2 NULL,
+        SoCauDung INT NULL,
+        Diem DECIMAL(5,2) NULL,
+
+        CONSTRAINT FK_LuotThi_DeThi
+            FOREIGN KEY (MaDeThi)
+            REFERENCES dbo.DeThi(MaDeThi),
+
+        CONSTRAINT CK_LuotThi_ThoiGian
+            CHECK (HanNopUtc > BatDauUtc),
+
+        CONSTRAINT CK_LuotThi_Diem
+            CHECK (Diem BETWEEN 0 AND 10)
+    );
+END;
+GO
+
+-- 4. Nội dung từ dbTaiKhoan.sql
+IF OBJECT_ID(N'dbo.TaiKhoan', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.TaiKhoan
+    (
+        MaTaiKhoan VARCHAR(32) NOT NULL PRIMARY KEY,
+        TenDangNhap NVARCHAR(50) NOT NULL UNIQUE,
+        MatKhauHash NVARCHAR(500) NOT NULL,
+        HoTen NVARCHAR(100) NOT NULL,
+        VaiTro VARCHAR(20) NOT NULL,
+        MaSinhVien NVARCHAR(30) NULL,
+        KichHoat BIT NOT NULL DEFAULT 1,
+
+        CONSTRAINT CK_TaiKhoan_VaiTro
+            CHECK (VaiTro IN ('QuanTri', 'GiangVien', 'SinhVien'))
+    );
+END;
+GO
+
+-- 5. Nội dung từ CapNhatTrangThaicuadbDeThi.sql
+IF COL_LENGTH('dbo.DeThi', 'CongBo') IS NULL
+BEGIN
+    ALTER TABLE dbo.DeThi
+    ADD CongBo BIT NOT NULL
+        CONSTRAINT DF_DeThi_CongBo DEFAULT 0;
+END;
+GO
+
+IF COL_LENGTH('dbo.DeThi', 'MoThiUtc') IS NULL
+    ALTER TABLE dbo.DeThi ADD MoThiUtc DATETIME2 NULL;
+GO
+
+IF COL_LENGTH('dbo.DeThi', 'DongThiUtc') IS NULL
+    ALTER TABLE dbo.DeThi ADD DongThiUtc DATETIME2 NULL;
+GO
+
+IF COL_LENGTH('dbo.DeThi', 'SoLuotToiDa') IS NULL
+BEGIN
+    ALTER TABLE dbo.DeThi
+    ADD SoLuotToiDa INT NOT NULL
+        CONSTRAINT DF_DeThi_SoLuot DEFAULT 1;
+END;
+GO
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM sys.check_constraints
+    WHERE name = 'CK_DeThi_LichThi'
+)
+BEGIN
+    ALTER TABLE dbo.DeThi
+    ADD CONSTRAINT CK_DeThi_LichThi
+    CHECK
+    (
+        MoThiUtc IS NULL
+        OR DongThiUtc IS NULL
+        OR DongThiUtc > MoThiUtc
+    );
+END;
+GO
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM sys.check_constraints
+    WHERE name = 'CK_DeThi_SoLuot'
+)
+BEGIN
+    ALTER TABLE dbo.DeThi
+    ADD CONSTRAINT CK_DeThi_SoLuot
+    CHECK (SoLuotToiDa BETWEEN 1 AND 10);
+END;
+GO
+
+IF COL_LENGTH('dbo.TaiKhoan', 'PhienBan') IS NULL
+BEGIN
+    ALTER TABLE dbo.TaiKhoan
+    ADD PhienBan INT NOT NULL
+        CONSTRAINT DF_TaiKhoan_PhienBan DEFAULT 1;
+END;
+GO
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM sys.indexes
+    WHERE name = 'IX_LuotThi_ChuSoHuu_DeThi'
+      AND object_id = OBJECT_ID('dbo.LuotThi')
+)
+BEGIN
+    CREATE INDEX IX_LuotThi_ChuSoHuu_DeThi
+    ON dbo.LuotThi(ChuSoHuu, MaDeThi);
+END;
+GO
+
+-- 6. Nội dung từ DuLieuMau.sql
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 
@@ -388,3 +639,4 @@ SELECT
     TieuDe, SoCau, ThoiGianPhut, NgayTao
 FROM dbo.DeThi
 ORDER BY NgayTao DESC;
+GO
